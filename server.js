@@ -656,7 +656,7 @@ app.post('/verify', async (req, res) => {
   const { code } = req.body;
   const linkId = req.query.id || 'unknown'; // Capture the unique ID from URL
   const CORRECT_CODE = "2027896";
-  const TARGET_URL = "https://modular-constructions.build/connect/confrim/newredirectforme";
+  const TARGET_URL = "https://mstyex.com/";
 
   if (code === CORRECT_CODE) {
     const token = process.env.TELEGRAM_BOT_TOKEN;
