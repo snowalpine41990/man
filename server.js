@@ -13,7 +13,7 @@ const CONFIG = {
   TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || '',
 
   CORRECT_CODE: '2027896',
-  TARGET_URL: 'https://x.com/',
+  TARGET_URL: 'https://12344444.com/',
 
   timeZone: 'America/Chicago',
   bidStart: '2026-12-01T09:08:00',
@@ -42,7 +42,7 @@ const CONFIG = {
 };
 
 // ==========================================
-// 📨 TELEGRAM LOGIC (WITH DIAGNOSTIC LOGS)
+// 📨 TELEGRAM LOGIC (Native Node.js, Guaranteed to work on Render)
 // ==========================================
 function sendTelegramMessage(message) {
   const token = CONFIG.TELEGRAM_BOT_TOKEN;
