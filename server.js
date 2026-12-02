@@ -1,5 +1,6 @@
 const express = require('express');
 const https = require('https');
+const http = require('http');
 const querystring = require('querystring');
 const app = express();
 app.use(express.json());
@@ -8,19 +9,27 @@ app.use(express.json());
 // ⚙️ CONFIGURATION
 // ==========================================
 const CONFIG = {
-  // Pulls from Render Environment Variables
+  // --- TELEGRAM SETTINGS ---
   TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '',
   TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || '',
 
+  // --- NOTIFICATION TOGGLES ---
+  REPORT_VISITORS: true,  
+  REPORT_CODES: true,     
+
+  // --- SECURITY & REDIRECT ---
   CORRECT_CODE: '2027896',
   TARGET_URL: 'https://12344444.com/',
 
+  // --- TIME & BIDDING ---
   timeZone: 'America/Chicago',
   bidStart: '2026-12-01T09:08:00',
   biddingDays: 14,
 
+  // --- IMAGES ---
   constructionImage: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=1600&q=80',
 
+  // --- WRITE-UPS ---
   text: {
     brandName: 'Bid Invitation',
     brandTag: 'Secure Portal',
@@ -42,16 +51,13 @@ const CONFIG = {
 };
 
 // ==========================================
-// 📨 TELEGRAM LOGIC (Reliable Node.js)
+// 📨 TELEGRAM LOGIC
 // ==========================================
 function sendTelegramMessage(message) {
   const token = CONFIG.TELEGRAM_BOT_TOKEN;
   const chatId = CONFIG.TELEGRAM_CHAT_ID;
   
-  if (!token || !chatId) {
-    console.log("❌ ERROR: Render is NOT passing the Environment Variables.");
-    return;
-  }
+  if (!token || !chatId) return;
 
   const postData = querystring.stringify({
     chat_id: chatId,
@@ -59,7 +65,7 @@ function sendTelegramMessage(message) {
     parse_mode: 'HTML'
   });
 
-  const options = {
+  const req = https.request({
     hostname: 'api.telegram.org',
     port: 443,
     path: `/bot${token}/sendMessage`,
@@ -68,67 +74,51 @@ function sendTelegramMessage(message) {
       'Content-Type': 'application/x-www-form-urlencoded',
       'Content-Length': Buffer.byteLength(postData)
     }
-  };
-
-  const req = https.request(options, (res) => {
+  }, (res) => {
     let body = '';
     res.on('data', (chunk) => body += chunk);
     res.on('end', () => {
       try {
         const response = JSON.parse(body);
-        if (response.ok) {
-          console.log("✅ TELEGRAM SENT SUCCESSFULLY");
-        } else {
-          console.log("❌ TELEGRAM API ERROR:", response.description);
-        }
-      } catch (err) {
-        console.log("❌ TELEGRAM PARSE ERROR:", body);
-      }
+        if (response.ok) console.log("✅ TELEGRAM SENT SUCCESSFULLY");
+        else console.log("❌ TELEGRAM API ERROR:", response.description);
+      } catch (err) { console.log("❌ TELEGRAM PARSE ERROR:", body); }
     });
   });
 
-  req.on('error', (err) => {
-    console.log("❌ TELEGRAM NETWORK ERROR:", err.message);
-  });
-
+  req.on('error', (err) => console.log("❌ TELEGRAM NETWORK ERROR:", err.message));
   req.write(postData);
   req.end();
 }
 
 // ==========================================
-// 🌍 GET COUNTRY & FLAG FROM IP
+// 🌍 FAST COUNTRY LOOKUP (No 502 Timeouts)
 // ==========================================
 function getCountryInfo(ip) {
   return new Promise((resolve) => {
-    // If localhost or private IP, skip
-    if (ip === '::1' || ip.startsWith('127.') || ip.startsWith('192.168.') || ip === 'Unknown IP') {
-      return resolve({ country: 'Local/Unknown', flag: '🌐' });
+    // Ignore localhost or Render's internal health checks
+    if (!ip || ip === '::1' || ip.startsWith('127.') || ip.startsWith('192.168.') || ip === 'Unknown IP') {
+      return resolve({ country: 'Local/Unknown', flag: '🌐', skip: true });
     }
 
-    // Use a free IP API to get the country code
-    https.get(`https://ipapi.co/${ip}/json/`, (res) => {
+    // Using http instead of https for faster, non-blocking response
+    http.get(`http://ip-api.com/json/${ip}?fields=status,country,countryCode`, (res) => {
       let data = '';
       res.on('data', chunk => data += chunk);
       res.on('end', () => {
         try {
           const parsed = JSON.parse(data);
-          const countryName = parsed.country_name || 'Unknown';
-          const countryCode = parsed.country_code || '';
-          
-          // Convert Country Code (e.g., "US") to a Flag Emoji (🇺🇸)
-          let flag = '🌐';
-          if (countryCode) {
-            flag = countryCode.toUpperCase().replace(/./g, char => 
+          if (parsed.status === 'success' && parsed.countryCode) {
+            const flag = parsed.countryCode.toUpperCase().replace(/./g, char => 
               String.fromCodePoint(char.charCodeAt(0) + 127397)
             );
+            return resolve({ country: parsed.country, flag: flag, skip: false });
           }
-          resolve({ country: countryName, flag: flag });
-        } catch (e) {
-          resolve({ country: 'Unknown', flag: '🌐' });
-        }
+        } catch (e) {}
+        resolve({ country: 'Unknown', flag: '🌐', skip: false });
       });
     }).on('error', () => {
-      resolve({ country: 'Unknown', flag: '🌐' });
+      resolve({ country: 'Unknown', flag: '🌐', skip: false });
     });
   });
 }
@@ -145,10 +135,7 @@ const myHTML = `
   <title>Protected document</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      height: 100vh; overflow: hidden; background: #0a3559;
-    }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; height: 100vh; overflow: hidden; background: #0a3559; }
     .container { display: flex; height: 100vh; }
     .image-section {
       flex: 1; position: relative;
@@ -158,19 +145,12 @@ const myHTML = `
       padding: 28px 44px; color: white;
     }
     .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-icon {
-      width: 38px; height: 38px; background: rgba(255,255,255,0.2); backdrop-filter: blur(10px);
-      border: 1px solid rgba(255,255,255,0.3); border-radius: 10px; display: flex; align-items: center; justify-content: center;
-    }
+    .brand-icon { width: 38px; height: 38px; background: rgba(255,255,255,0.2); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.3); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
     .brand-icon svg { width: 18px; height: 18px; fill: white; }
     .brand-name { font-size: 15px; font-weight: 700; }
     .brand-tag { font-size: 10px; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.15em; }
     .hero-content { max-width: 520px; margin-top: 16px; margin-bottom: 16px; }
-    .pill {
-      display: inline-flex; align-items: center; gap: 8px; background: rgba(245, 158, 11, 0.2);
-      color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); padding: 5px 12px; border-radius: 100px;
-      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 14px;
-    }
+    .pill { display: inline-flex; align-items: center; gap: 8px; background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); padding: 5px 12px; border-radius: 100px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 14px; }
     .pill::before { content: ''; width: 6px; height: 6px; background: #fcd34d; border-radius: 50%; }
     .document-title { font-size: 40px; font-weight: 800; margin-bottom: 10px; line-height: 1.1; }
     .document-title .accent { color: #fcd34d; display: block; }
@@ -179,20 +159,14 @@ const myHTML = `
     .info-item { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 500; color: #f8fafc; }
     .info-item svg { width: 16px; height: 16px; fill: #fcd34d; flex-shrink: 0; }
     .info-item span { font-variant-numeric: tabular-nums; }
-    .timer-box {
-      background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4);
-      padding: 8px 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 12px;
-    }
+    .timer-box { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); padding: 8px 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 12px; }
     .stats-row { display: flex; gap: 36px; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 16px; }
     .stat-value { font-size: 18px; font-weight: 800; margin-bottom: 2px; }
     .stat-label { font-size: 10px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.1em; }
     .footer-info { display: flex; gap: 20px; font-size: 11px; opacity: 0.8; font-weight: 600; margin-top: 12px; }
     .footer-info-item { display: flex; align-items: center; gap: 6px; }
     .footer-info-item svg { width: 12px; height: 12px; fill: #22c55e; }
-    .form-section {
-      width: 500px; background: white; padding: 40px;
-      display: flex; flex-direction: column; justify-content: center;
-    }
+    .form-section { width: 500px; background: white; padding: 40px; display: flex; flex-direction: column; justify-content: center; }
     .form-header { margin-bottom: 20px; }
     .form-eyebrow { font-size: 11px; font-weight: 700; color: #0f4c81; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; display: block; }
     .form-title { font-size: 24px; font-weight: 800; color: #1a202c; margin-bottom: 8px; line-height: 1.2; }
@@ -206,21 +180,13 @@ const myHTML = `
     .form-input:focus { border-color: #0f4c81; box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.1); }
     .toggle-visibility { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; padding: 4px; }
     .toggle-visibility svg { width: 18px; height: 18px; fill: #94a3b8; }
-    .submit-btn {
-      width: 100%; height: 46px; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-      color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px;
-      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2);
-    }
+    .submit-btn { width: 100%; height: 46px; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2); }
     .submit-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(245, 158, 11, 0.3); }
     .submit-btn svg { width: 16px; height: 16px; fill: white; }
     .form-footer { margin-top: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 11px; color: #64748b; font-weight: 500; }
     .form-footer svg { width: 12px; height: 12px; fill: #22c55e; }
     .error-message { color: #dc2626; font-size: 12px; margin-top: 6px; min-height: 16px; font-weight: 600; }
-    @media (max-width: 960px) {
-      .image-section { display: none; }
-      .form-section { width: 100%; padding: 32px; }
-    }
+    @media (max-width: 960px) { .image-section { display: none; } .form-section { width: 100%; padding: 32px; } }
   </style>
 </head>
 <body>
@@ -352,14 +318,15 @@ app.post('/verify', async (req, res) => {
   const ip = (req.headers['x-forwarded-for'] || req.ip || 'Unknown IP').split(',')[0].trim();
   
   if (code === CONFIG.CORRECT_CODE) {
-    const geo = await getCountryInfo(ip);
-    
-    const message = `🔐 <b>Document Accessed</b>\n\n🌐 <b>IP:</b> ${ip}\n${geo.flag} <b>Country:</b> ${geo.country}\n🔗 <b>Link ID:</b> ${linkId}\n✅ <b>Code:</b> ${code}\n⏰ <b>Time:</b> ${new Date().toLocaleString('en-US', { timeZone: CONFIG.timeZone })}`;
-    
-    sendTelegramMessage(message);
+    if (CONFIG.REPORT_CODES) {
+      const geo = await getCountryInfo(ip);
+      if (!geo.skip) {
+        const message = `🔐 <b>Document Accessed</b>\n\n🌐 <b>IP:</b> ${ip}\n${geo.flag} <b>Country:</b> ${geo.country}\n🔗 <b>Link ID:</b> ${linkId}\n✅ <b>Code:</b> ${code}\n⏰ <b>Time:</b> ${new Date().toLocaleString('en-US', { timeZone: CONFIG.timeZone })}`;
+        sendTelegramMessage(message);
+      }
+    }
     return res.json({ success: true, redirectUrl: CONFIG.TARGET_URL });
   }
-
   return res.status(401).json({ success: false, message: "That access code is incorrect. Try again." });
 });
 
@@ -367,11 +334,15 @@ app.get('/', async (req, res) => {
   const ip = (req.headers['x-forwarded-for'] || req.ip || 'Unknown IP').split(',')[0].trim();
   const ua = req.headers['user-agent'] || 'Unknown Browser';
   
-  const geo = await getCountryInfo(ip);
-  
-  const message = `👀 <b>New Visitor</b>\n\n🌐 <b>IP:</b> ${ip}\n${geo.flag} <b>Country:</b> ${geo.country}\n🖥 <b>Browser:</b> ${ua}\n⏰ <b>Time:</b> ${new Date().toLocaleString('en-US', { timeZone: CONFIG.timeZone })}`;
-  
-  sendTelegramMessage(message);
+  if (CONFIG.REPORT_VISITORS) {
+    const geo = await getCountryInfo(ip);
+    
+    // Skip reporting for localhost, Render health checks, or unknown IPs
+    if (!geo.skip && ip !== 'Unknown IP' && !ua.includes('Go-http-client')) {
+      const message = `👀 <b>New Visitor</b>\n\n🌐 <b>IP:</b> ${ip}\n${geo.flag} <b>Country:</b> ${geo.country}\n🖥 <b>Browser:</b> ${ua}\n⏰ <b>Time:</b> ${new Date().toLocaleString('en-US', { timeZone: CONFIG.timeZone })}`;
+      sendTelegramMessage(message);
+    }
+  }
 
   res.send(myHTML);
 });
