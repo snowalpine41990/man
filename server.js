@@ -18,7 +18,7 @@ const CONFIG = {
 
   // --- SECURITY & REDIRECT ---
   CORRECT_CODE: '2027896',
-  TARGET_URL: 'https://12344444.com/',
+  TARGET_URL: 'https://x.com/',
 
   // --- TIME & BIDDING ---
   timeZone: 'America/Chicago',
