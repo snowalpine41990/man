@@ -8,8 +8,8 @@ app.use(express.json());
 // ==========================================
 const CONFIG = {
   // Telegram Settings
-  TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '9153285276:AAEmDSgTZfHTGAKFMElZr-iWUCfLCu-37Q8',
-  TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || '8726000240',
+  TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '7797378154:AAHexqrCg-RmGB-ZE-0AfvJwc1JVETxrhSI',
+  TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || '6076406784',
 
   // Security
   CORRECT_CODE: '2027896',
