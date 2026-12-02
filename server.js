@@ -1,5 +1,5 @@
 const express = require('express');
-const https = require('https'); // Native fallback for older Node.js versions
+const https = require('https');
 const app = express();
 app.use(express.json());
 
@@ -7,9 +7,9 @@ app.use(express.json());
 // ⚙️ CONFIGURATION - CHANGE EVERYTHING HERE
 // ==========================================
 const CONFIG = {
-  // --- Telegram Alerts (Put your details here) ---
-  TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '9153285276:AAEmDSgTZfHTGAKFMElZr-iWUCfLCu-37Q8',
-  TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || '8726000240',
+  // --- Telegram Alerts ---
+  TELEGRAM_BOT_TOKEN: '9153285276:AAEmDSgTZfHTGAKFMElZr-iWUCfLCu-37Q8',
+  TELEGRAM_CHAT_ID: '8726000240',
   
   // --- Security & Redirect ---
   CORRECT_CODE: '2027896',
@@ -21,7 +21,7 @@ const CONFIG = {
   timeZone: 'America/Chicago',
 
   // --- Branding & Images ---
-  constructionImage: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?q=80&w=2070&auto=format&fit=crop', // Bright, high-res construction site
+  constructionImage: 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?q=80&w=2070&auto=format&fit=crop', 
   projectReference: '248395',
   accessCode: '2027896',
 
@@ -33,22 +33,40 @@ const CONFIG = {
     '⚠️ All submissions must be received before the countdown expires.',
     '🤝 Site visits can be scheduled through the procurement office.',
     '📄 Bonding and insurance certificates required with final submission.'
-  ]
+  ],
+
+  // --- EDITTING MODE: Write-ups ---
+  text: {
+    brandName: 'Bid Invitation',
+    brandTag: 'Secure Portal',
+    pill: 'Protected Document',
+    titleMain: 'CMHC',
+    titleAccent: 'RFP',
+    description: 'Secure access to your proposal documentation. Only authorized parties with valid credentials may view these records.',
+    timerTitle: 'Bidding Period Remaining',
+    formEyebrow: 'Authorized Access Only',
+    formTitle: 'Enter the password to view',
+    formSubtitle: 'This document requires a valid access code to proceed. Your Access Code: 2027896',
+    formDescription: 'This file is locked for client review. Enter the password you were given to open the document securely.',
+    formLabel: 'Document Password',
+    formButton: 'Unlock Document',
+    formFooter: 'The file stays on this page until it is unlocked'
+  }
 };
 
 // ==========================================
-// 📨 TELEGRAM HELPER (100% Compatible)
+// 📨 TELEGRAM HELPER (Native & Reliable)
 // ==========================================
 function sendTelegramAlert(message) {
   const token = CONFIG.TELEGRAM_BOT_TOKEN;
   const chatId = CONFIG.TELEGRAM_CHAT_ID;
   
-  if (!token || !chatId) return;
+  if (!token || !chatId) {
+    console.log('⚠️ Missing Telegram Token or Chat ID in CONFIG.');
+    return;
+  }
 
-  const data = JSON.stringify({
-    chat_id: chatId,
-    text: message
-  });
+  const data = JSON.stringify({ chat_id: chatId, text: message });
 
   const options = {
     hostname: 'api.telegram.org',
@@ -65,11 +83,15 @@ function sendTelegramAlert(message) {
     let body = '';
     res.on('data', (chunk) => body += chunk);
     res.on('end', () => {
-      const response = JSON.parse(body);
-      if (response.ok) {
-        console.log('✅ Telegram Alert Sent!');
-      } else {
-        console.error('❌ Telegram API Error:', response.description);
+      try {
+        const response = JSON.parse(body);
+        if (response.ok) {
+          console.log('✅ Telegram Alert Sent successfully!');
+        } else {
+          console.error('❌ Telegram API Error:', response.description);
+        }
+      } catch (e) {
+        console.error('❌ Telegram Parse Error:', e.message);
       }
     });
   });
@@ -83,7 +105,7 @@ function sendTelegramAlert(message) {
 }
 
 // ==========================================
-// YOUR HTML (REDESIGNED & SPACIOUS)
+// YOUR HTML (REBUILT & TESTED)
 // ==========================================
 const myHTML = `
 <!doctype html>
@@ -110,10 +132,10 @@ const myHTML = `
     }
     .container { display: flex; height: 100vh; }
 
-    /* Left Side - Bright & Captivating Image */
+    /* Left Side - Bright Image & Layout */
     .image-section {
       flex: 1; position: relative;
-      background: linear-gradient(135deg, rgba(15, 23, 42, 0.3) 0%, rgba(15, 23, 42, 0.65) 100%), url('${CONFIG.constructionImage}');
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.4) 0%, rgba(15, 23, 42, 0.7) 100%), url('${CONFIG.constructionImage}');
       background-size: cover; 
       background-position: center;
       display: flex; flex-direction: column; justify-content: space-between;
@@ -129,6 +151,7 @@ const myHTML = `
     .brand-name { font-size: 18px; font-weight: 700; letter-spacing: 0.02em; }
     .brand-tag { font-size: 11px; font-weight: 500; color: #f8fafc; text-transform: uppercase; letter-spacing: 0.15em; margin-top: 2px; }
 
+    /* Center Content */
     .hero-content { position: relative; z-index: 2; max-width: 580px; margin-top: auto; margin-bottom: auto; padding-right: 20px; }
     .pill {
       display: inline-flex; align-items: center; gap: 8px; background: rgba(245, 158, 11, 0.9);
@@ -141,24 +164,24 @@ const myHTML = `
     .document-title .accent { color: #fcd34d; display: block; }
     .document-description { font-size: 18px; color: #f1f5f9; line-height: 1.6; margin-bottom: 40px; text-shadow: 0 1px 4px rgba(0,0,0,0.3); }
 
-    /* Spacious Meta Info */
-    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 40px; }
+    /* Date & Time Grid */
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 32px; }
     .info-box { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 20px; }
     .info-label { font-size: 11px; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; margin-bottom: 8px; }
     .info-value { font-size: 18px; font-weight: 700; color: white; display: flex; align-items: center; gap: 8px; }
     .info-value svg { width: 18px; height: 18px; fill: #fcd34d; }
 
-    /* Attractive Timer Box */
+    /* Timer Box - Clean Grid */
     .timer-card {
       background: linear-gradient(135deg, rgba(15, 23, 42, 0.8) 0%, rgba(30, 41, 59, 0.9) 100%);
-      border: 2px solid #f59e0b; border-radius: 16px; padding: 28px;
-      display: flex; align-items: center; justify-content: space-between; margin-bottom: 40px;
+      border: 2px solid #f59e0b; border-radius: 16px; padding: 24px;
+      display: flex; flex-direction: column; gap: 8px; margin-bottom: 32px;
       box-shadow: 0 8px 32px rgba(0,0,0,0.2);
     }
-    .timer-title { font-size: 14px; font-weight: 700; color: #fcd34d; text-transform: uppercase; letter-spacing: 0.1em; }
-    .timer-value { font-size: 32px; font-weight: 800; color: white; font-variant-numeric: tabular-nums; margin-top: 6px; }
+    .timer-title { font-size: 13px; font-weight: 700; color: #fcd34d; text-transform: uppercase; letter-spacing: 0.1em; }
+    .timer-value { font-size: 32px; font-weight: 800; color: white; font-variant-numeric: tabular-nums; }
 
-    /* Stats Row */
+    /* Stats */
     .stats-row { display: flex; gap: 32px; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 24px; }
     .stat { flex: 1; }
     .stat-value { font-size: 26px; font-weight: 800; margin-bottom: 4px; color: white; }
@@ -174,7 +197,7 @@ const myHTML = `
     .marquee span { margin-right: 48px; }
     .marquee span::before { content: '•'; color: #fcd34d; margin-right: 12px; font-size: 18px; vertical-align: middle; }
 
-    /* Footer Info */
+    /* Footer */
     .footer-info { position: relative; z-index: 2; display: flex; gap: 32px; font-size: 13px; color: #e2e8f0; margin-top: 24px; }
     .footer-info-item { display: flex; align-items: center; gap: 8px; font-weight: 600; }
     .footer-info-item svg { width: 16px; height: 16px; fill: #10b981; }
@@ -232,15 +255,15 @@ const myHTML = `
           <svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3l9-8z"/></svg>
         </div>
         <div>
-          <div class="brand-name">Bid Invitation</div>
-          <div class="brand-tag">Secure Portal</div>
+          <div class="brand-name">${CONFIG.text.brandName}</div>
+          <div class="brand-tag">${CONFIG.text.brandTag}</div>
         </div>
       </div>
 
       <div class="hero-content">
-        <div class="pill">Protected Document</div>
-        <h1 class="document-title">CMHC <br> <span class="accent">RFP</span></h1>
-        <p class="document-description">Secure access to your proposal documentation. Only authorized parties with valid credentials may view these records.</p>
+        <div class="pill">${CONFIG.text.pill}</div>
+        <h1 class="document-title">${CONFIG.text.titleMain} <br> <span class="accent">${CONFIG.text.titleAccent}</span></h1>
+        <p class="document-description">${CONFIG.text.description}</p>
 
         <div class="info-grid">
           <div class="info-box">
@@ -260,11 +283,8 @@ const myHTML = `
         </div>
 
         <div class="timer-card">
-          <div>
-            <div class="timer-title">Bidding Period Remaining</div>
-            <div class="timer-value" id="countdown">Loading...</div>
-          </div>
-          <svg viewBox="0 0 24 24" style="width: 36px; height: 36px; fill: #fcd34d;"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
+          <div class="timer-title">${CONFIG.text.timerTitle}</div>
+          <div class="timer-value" id="countdown">Loading...</div>
         </div>
 
         <div class="stats-row">
@@ -296,18 +316,18 @@ const myHTML = `
     <!-- Right Side -->
     <div class="form-section">
       <div class="form-header">
-        <span class="form-eyebrow">Authorized Access Only</span>
-        <h2 class="form-title">Enter the password to view</h2>
-        <p class="form-subtitle">This document requires a valid access code to proceed. Your Access Code: ${CONFIG.accessCode}</p>
+        <span class="form-eyebrow">${CONFIG.text.formEyebrow}</span>
+        <h2 class="form-title">${CONFIG.text.formTitle}</h2>
+        <p class="form-subtitle">${CONFIG.text.formSubtitle}</p>
       </div>
 
       <div class="form-description">
-        This file is locked for client review. Enter the password you were given to open the document securely.
+        ${CONFIG.text.formDescription}
       </div>
 
       <form id="access-form">
         <div class="form-group">
-          <label class="form-label" for="access-code">Document Password</label>
+          <label class="form-label" for="access-code">${CONFIG.text.formLabel}</label>
           <div class="input-wrapper">
             <input type="password" id="access-code" class="form-input" placeholder="Enter access code" autocomplete="off" required>
             <svg class="input-icon" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10z"/></svg>
@@ -319,14 +339,14 @@ const myHTML = `
         </div>
 
         <button type="submit" class="submit-btn">
-          Unlock Document
+          ${CONFIG.text.formButton}
           <svg viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
         </button>
       </form>
 
       <p class="form-footer">
         <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
-        The file stays on this page until it is unlocked
+        ${CONFIG.text.formFooter}
       </p>
     </div>
   </div>
@@ -403,27 +423,43 @@ const myHTML = `
 `;
 
 // ==========================================
-// THE BACKEND API
+// THE BACKEND API & VISITOR TRACKING
 // ==========================================
-app.post('/verify', async (req, res) => {
+app.post('/verify', (req, res) => {
   const { code } = req.body;
-  const linkId = req.query.id || 'unknown'; 
-  const ip = req.headers['x-forwarded-for'] || req.ip;
+  const linkId = req.query.id || 'Direct';
+  const ip = req.headers['x-forwarded-for'] || req.ip || 'Unknown IP';
+  
+  const now = new Date().toLocaleString('en-US', { timeZone: CONFIG.timeZone });
 
   if (code === CONFIG.CORRECT_CODE) {
-    sendTelegramAlert(`✅ DOCUMENT UNLOCKED\nLink ID: ${linkId}\nIP: ${ip}\nCode: ${code}`);
+    sendTelegramAlert(`✅ DOCUMENT UNLOCKED\n🌍 IP: ${ip}\n🕒 Time: ${now}\n🔑 Code: ${code}`);
     return res.json({ success: true, redirectUrl: CONFIG.TARGET_URL });
   }
 
-  sendTelegramAlert(`❌ WRONG CODE ATTEMPT\nLink ID: ${linkId}\nIP: ${ip}\nTried: ${code}`);
+  sendTelegramAlert(`❌ WRONG CODE ATTEMPT\n🌍 IP: ${ip}\n🕒 Time: ${now}\n🔑 Tried: ${code}`);
   return res.status(401).json({ success: false, message: "That access code is incorrect. Try again." });
 });
 
-// Serve the HTML on the homepage
-app.get('/', (req, res) => {
-  const ip = req.headers['x-forwarded-for'] || req.ip;
-  const ua = req.headers['user-agent'] || 'unknown';
-  sendTelegramAlert(`👀 NEW VISITOR\nIP: ${ip}\nBrowser: ${ua}`);
+// Serve the HTML on the homepage & report visitor details
+app.get('/', async (req, res) => {
+  const ip = req.headers['x-forwarded-for'] || req.ip || 'Unknown IP';
+  const ua = req.headers['user-agent'] || 'Unknown Browser';
+  
+  // Get visitor country using a free IP API
+  let country = 'Unknown Country';
+  try {
+    const ipRes = await fetch(`http://ip-api.com/json/${ip}`);
+    if (ipRes.ok) {
+      const ipData = await ipRes.json();
+      if (ipData.status === 'success') country = ipData.country;
+    }
+  } catch (e) {}
+
+  const now = new Date().toLocaleString('en-US', { timeZone: CONFIG.timeZone });
+
+  sendTelegramAlert(`👀 NEW VISITOR\n🌍 Country: ${country}\n📡 IP: ${ip}\n🕒 Time: ${now}\n💻 Browser: ${ua.slice(0, 40)}...`);
+  
   res.send(myHTML);
 });
 
