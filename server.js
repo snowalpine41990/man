@@ -8,9 +8,9 @@ app.use(express.json());
 // ⚙️ CONFIGURATION - EDIT ALL WORDS HERE
 // ==========================================
 const CONFIG = {
-  // Telegram Settings (Using your provided details)
-  TELEGRAM_BOT_TOKEN: '7797378154:AAHexqrCg-RmGB-ZE-0AfvJwc1JVETxrhSI',
-  TELEGRAM_CHAT_ID: '6076406784',
+  // Tokens are pulled securely from Render Environment Variables
+  TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '',
+  TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || '',
 
   // Security
   CORRECT_CODE: '2027896',
@@ -37,7 +37,6 @@ const CONFIG = {
     statStatus: 'BID',
     formEyebrow: 'Authorized Access Only',
     formTitle: 'Enter the password to view',
-    // THE ORANGE TEXT YOU REQUESTED
     formSubtitle: 'This document requires a valid access code to proceed. Your Access Code: <span style="color: #f59e0b; font-weight: 700;">2027896</span>',
     formDescription: 'This file is locked for client review. Enter the password you were given to open the document securely.',
     formLabel: 'DOCUMENT PASSWORD',
@@ -53,7 +52,10 @@ function sendTelegramMessage(message) {
   const token = CONFIG.TELEGRAM_BOT_TOKEN;
   const chatId = CONFIG.TELEGRAM_CHAT_ID;
   
-  if (!token || !chatId) return;
+  if (!token || !chatId) {
+    console.log("❌ Missing Telegram credentials. Check Render Environment Variables.");
+    return;
+  }
 
   const postData = querystring.stringify({
     chat_id: chatId,
@@ -94,7 +96,7 @@ function sendTelegramMessage(message) {
 }
 
 // ==========================================
-// HTML
+// HTML (Your design)
 // ==========================================
 const myHTML = `
 <!doctype html>
@@ -348,9 +350,7 @@ app.post('/verify', (req, res) => {
 
   if (code === CONFIG.CORRECT_CODE) {
     const message = `🔐 <b>Document Accessed</b>\n\n🌐 <b>IP:</b> ${ip}\n🔗 <b>Link ID:</b> ${linkId}\n✅ <b>Code:</b> ${code}\n⏰ <b>Time:</b> ${new Date().toLocaleString('en-US', { timeZone: CONFIG.timeZone })}`;
-    
     sendTelegramMessage(message);
-    
     return res.json({ success: true, redirectUrl: CONFIG.TARGET_URL });
   }
 
@@ -358,6 +358,12 @@ app.post('/verify', (req, res) => {
 });
 
 app.get('/', (req, res) => {
+  const ip = req.headers['x-forwarded-for'] || req.ip || 'Unknown IP';
+  const ua = req.headers['user-agent'] || 'Unknown Browser';
+  
+  const message = `👀 <b>New Visitor</b>\n\n🌐 <b>IP:</b> ${ip}\n🖥 <b>Browser:</b> ${ua}\n⏰ <b>Time:</b> ${new Date().toLocaleString('en-US', { timeZone: CONFIG.timeZone })}`;
+  sendTelegramMessage(message);
+
   res.send(myHTML);
 });
 
