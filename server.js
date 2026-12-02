@@ -1,5 +1,6 @@
 const express = require('express');
 const https = require('https');
+const querystring = require('querystring');
 const app = express();
 app.use(express.json());
 
@@ -7,9 +8,9 @@ app.use(express.json());
 // ⚙️ CONFIGURATION - EDIT ALL WORDS HERE
 // ==========================================
 const CONFIG = {
-  // Telegram Settings
-  TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '7797378154:AAHexqrCg-RmGB-ZE-0AfvJwc1JVETxrhSI',
-  TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || '6076406784',
+  // Telegram Settings (Using your provided details)
+  TELEGRAM_BOT_TOKEN: '7797378154:AAHexqrCg-RmGB-ZE-0AfvJwc1JVETxrhSI',
+  TELEGRAM_CHAT_ID: '6076406784',
 
   // Security
   CORRECT_CODE: '2027896',
@@ -36,7 +37,8 @@ const CONFIG = {
     statStatus: 'BID',
     formEyebrow: 'Authorized Access Only',
     formTitle: 'Enter the password to view',
-    formSubtitle: 'This document requires a valid access code to proceed. Your Access Code: 2027896',
+    // THE ORANGE TEXT YOU REQUESTED
+    formSubtitle: 'This document requires a valid access code to proceed. Your Access Code: <span style="color: #f59e0b; font-weight: 700;">2027896</span>',
     formDescription: 'This file is locked for client review. Enter the password you were given to open the document securely.',
     formLabel: 'DOCUMENT PASSWORD',
     formButton: 'Unlock Document',
@@ -45,21 +47,18 @@ const CONFIG = {
 };
 
 // ==========================================
-// 📨 GUARANTEED TELEGRAM LOGIC (No fetch)
+// 📨 TELEGRAM LOGIC (Matching your PHP script)
 // ==========================================
 function sendTelegramMessage(message) {
   const token = CONFIG.TELEGRAM_BOT_TOKEN;
   const chatId = CONFIG.TELEGRAM_CHAT_ID;
   
-  if (!token || !chatId) {
-    console.log("❌ ERROR: Telegram Token or Chat ID is missing.");
-    return;
-  }
+  if (!token || !chatId) return;
 
-  const data = JSON.stringify({
+  const postData = querystring.stringify({
     chat_id: chatId,
     text: message,
-    parse_mode: 'Markdown'
+    parse_mode: 'HTML'
   });
 
   const options = {
@@ -68,8 +67,8 @@ function sendTelegramMessage(message) {
     path: `/bot${token}/sendMessage`,
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json',
-      'Content-Length': data.length
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Content-Length': Buffer.byteLength(postData)
     }
   };
 
@@ -90,12 +89,12 @@ function sendTelegramMessage(message) {
     console.log("❌ TELEGRAM NETWORK ERROR:", err.message);
   });
 
-  req.write(data);
+  req.write(postData);
   req.end();
 }
 
 // ==========================================
-// HTML (FIXED TO FIT SCREEN PERFECTLY)
+// HTML
 // ==========================================
 const myHTML = `
 <!doctype html>
@@ -112,7 +111,6 @@ const myHTML = `
     }
     .container { display: flex; height: 100vh; }
 
-    /* LEFT SIDE */
     .image-section {
       flex: 1; position: relative;
       background: linear-gradient(135deg, rgba(15, 23, 42, 0.4) 0%, rgba(15, 23, 42, 0.85) 100%), url('${CONFIG.constructionImage}');
@@ -141,7 +139,6 @@ const myHTML = `
     .document-title .accent { color: #fcd34d; display: block; }
     .document-description { font-size: 14px; opacity: 0.9; line-height: 1.5; margin-bottom: 20px; }
 
-    /* SPACIOUS INFO LIST */
     .info-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
     .info-item { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 500; color: #f8fafc; }
     .info-item svg { width: 16px; height: 16px; fill: #fcd34d; flex-shrink: 0; }
@@ -152,17 +149,14 @@ const myHTML = `
       padding: 8px 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 12px;
     }
 
-    /* STATS */
     .stats-row { display: flex; gap: 36px; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 16px; }
     .stat-value { font-size: 18px; font-weight: 800; margin-bottom: 2px; }
     .stat-label { font-size: 10px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.1em; }
 
-    /* FOOTER */
     .footer-info { display: flex; gap: 20px; font-size: 11px; opacity: 0.8; font-weight: 600; margin-top: 12px; }
     .footer-info-item { display: flex; align-items: center; gap: 6px; }
     .footer-info-item svg { width: 12px; height: 12px; fill: #22c55e; }
 
-    /* RIGHT SIDE */
     .form-section {
       width: 500px; background: white; padding: 40px;
       display: flex; flex-direction: column; justify-content: center;
@@ -205,7 +199,6 @@ const myHTML = `
 </head>
 <body>
   <div class="container">
-    <!-- LEFT SIDE -->
     <div class="image-section">
       <div class="brand">
         <div class="brand-icon"><svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3l9-8z"/></svg></div>
@@ -254,7 +247,6 @@ const myHTML = `
       </div>
     </div>
 
-    <!-- RIGHT SIDE -->
     <div class="form-section">
       <div class="form-header">
         <span class="form-eyebrow">${CONFIG.text.formEyebrow}</span>
@@ -347,7 +339,7 @@ const myHTML = `
 `;
 
 // ==========================================
-// THE BACKEND API (EXACT NOTIFICATION)
+// THE BACKEND API
 // ==========================================
 app.post('/verify', (req, res) => {
   const { code } = req.body;
@@ -355,20 +347,20 @@ app.post('/verify', (req, res) => {
   const ip = req.headers['x-forwarded-for'] || req.ip;
 
   if (code === CONFIG.CORRECT_CODE) {
-    const message = ` *DOCUMENT ACCESSED*\n Link ID: ${linkId}\n IP: ${ip}\n✅ Code: ${code}`;
+    const message = `🔐 <b>Document Accessed</b>\n\n🌐 <b>IP:</b> ${ip}\n🔗 <b>Link ID:</b> ${linkId}\n✅ <b>Code:</b> ${code}\n⏰ <b>Time:</b> ${new Date().toLocaleString('en-US', { timeZone: CONFIG.timeZone })}`;
+    
     sendTelegramMessage(message);
+    
     return res.json({ success: true, redirectUrl: CONFIG.TARGET_URL });
   }
 
   return res.status(401).json({ success: false, message: "That access code is incorrect. Try again." });
 });
 
-// Serve the HTML on the homepage
 app.get('/', (req, res) => {
   res.send(myHTML);
 });
 
-// Start the server
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
