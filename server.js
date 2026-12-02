@@ -7,8 +7,8 @@ app.use(express.json());
 // ==========================================
 const CONFIG = {
   // Telegram Alerts (Put your details here)
-  TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || 'YOUR_BOT_TOKEN_HERE',
-  TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || 'YOUR_CHAT_ID_HERE',
+  TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '9153285276:AAEmDSgTZfHTGAKFMElZr-iWUCfLCu-37Q8',
+  TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || '8726000240',
   
   // The ONLY Code and Redirect URL
   CORRECT_CODE: '2027896',
