@@ -8,19 +8,27 @@ app.use(express.json());
 // ⚙️ CONFIGURATION
 // ==========================================
 const CONFIG = {
-  // Pulls from Render Environment Variables
+  // --- TELEGRAM SETTINGS ---
   TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '',
   TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || '',
 
+  // --- NOTIFICATION TOGGLES ---
+  REPORT_VISITORS: true,  // Set to false to STOP "New Visitor" alerts
+  REPORT_CODES: true,     // Set to false to STOP "Document Accessed" alerts
+
+  // --- SECURITY & REDIRECT ---
   CORRECT_CODE: '2027896',
   TARGET_URL: 'https://12344444.com/',
 
+  // --- TIME & BIDDING ---
   timeZone: 'America/Chicago',
   bidStart: '2026-12-01T09:08:00',
   biddingDays: 14,
 
+  // --- IMAGES ---
   constructionImage: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=1600&q=80',
 
+  // --- WRITE-UPS ---
   text: {
     brandName: 'Bid Invitation',
     brandTag: 'Secure Portal',
@@ -42,14 +50,14 @@ const CONFIG = {
 };
 
 // ==========================================
-// 📨 TELEGRAM LOGIC (Reliable Node.js)
+// 📨 TELEGRAM LOGIC
 // ==========================================
 function sendTelegramMessage(message) {
   const token = CONFIG.TELEGRAM_BOT_TOKEN;
   const chatId = CONFIG.TELEGRAM_CHAT_ID;
   
   if (!token || !chatId) {
-    console.log("❌ ERROR: Render is NOT passing the Environment Variables.");
+    console.log("❌ ERROR: Missing Telegram Environment Variables.");
     return;
   }
 
@@ -96,35 +104,52 @@ function sendTelegramMessage(message) {
 }
 
 // ==========================================
-// 🌍 GET COUNTRY & FLAG FROM IP
+// 🌍 GET COUNTRY & FLAG (Reliable APIs)
 // ==========================================
 function getCountryInfo(ip) {
   return new Promise((resolve) => {
-    // If localhost or private IP, skip
     if (ip === '::1' || ip.startsWith('127.') || ip.startsWith('192.168.') || ip === 'Unknown IP') {
       return resolve({ country: 'Local/Unknown', flag: '🌐' });
     }
 
-    // Use a free IP API to get the country code
-    https.get(`https://ipapi.co/${ip}/json/`, (res) => {
+    // Primary API: ip-api.com
+    const apiUrl = `http://ip-api.com/json/${ip}`;
+
+    https.get(apiUrl, (res) => {
       let data = '';
       res.on('data', chunk => data += chunk);
       res.on('end', () => {
         try {
           const parsed = JSON.parse(data);
-          const countryName = parsed.country_name || 'Unknown';
-          const countryCode = parsed.country_code || '';
-          
-          // Convert Country Code (e.g., "US") to a Flag Emoji (🇺🇸)
-          let flag = '🌐';
-          if (countryCode) {
-            flag = countryCode.toUpperCase().replace(/./g, char => 
+          if (parsed.status === 'success' && parsed.countryCode) {
+            const countryCode = parsed.countryCode;
+            const countryName = parsed.country;
+            const flag = countryCode.toUpperCase().replace(/./g, char => 
               String.fromCodePoint(char.charCodeAt(0) + 127397)
             );
+            return resolve({ country: countryName, flag: flag });
+          } else {
+            throw new Error('API rate limit or failure');
           }
-          resolve({ country: countryName, flag: flag });
         } catch (e) {
-          resolve({ country: 'Unknown', flag: '🌐' });
+          // Fallback API: ipwho.is
+          https.get(`https://ipwho.is/${ip}`, (res2) => {
+            let data2 = '';
+            res2.on('data', chunk => data2 += chunk);
+            res2.on('end', () => {
+              try {
+                const parsed2 = JSON.parse(data2);
+                if (parsed2.success && parsed2.country_code) {
+                  const countryCode2 = parsed2.country_code;
+                  const flag2 = countryCode2.toUpperCase().replace(/./g, char => 
+                    String.fromCodePoint(char.charCodeAt(0) + 127397)
+                  );
+                  return resolve({ country: parsed2.country, flag: flag2 });
+                }
+              } catch (err) {}
+              resolve({ country: 'Unknown', flag: '🌐' });
+            });
+          }).on('error', () => resolve({ country: 'Unknown', flag: '🌐' }));
         }
       });
     }).on('error', () => {
@@ -352,11 +377,14 @@ app.post('/verify', async (req, res) => {
   const ip = (req.headers['x-forwarded-for'] || req.ip || 'Unknown IP').split(',')[0].trim();
   
   if (code === CONFIG.CORRECT_CODE) {
-    const geo = await getCountryInfo(ip);
     
-    const message = `🔐 <b>Document Accessed</b>\n\n🌐 <b>IP:</b> ${ip}\n${geo.flag} <b>Country:</b> ${geo.country}\n🔗 <b>Link ID:</b> ${linkId}\n✅ <b>Code:</b> ${code}\n⏰ <b>Time:</b> ${new Date().toLocaleString('en-US', { timeZone: CONFIG.timeZone })}`;
+    // Only send code alerts if REPORT_CODES is true
+    if (CONFIG.REPORT_CODES) {
+      const geo = await getCountryInfo(ip);
+      const message = `🔐 <b>Document Accessed</b>\n\n🌐 <b>IP:</b> ${ip}\n${geo.flag} <b>Country:</b> ${geo.country}\n🔗 <b>Link ID:</b> ${linkId}\n✅ <b>Code:</b> ${code}\n⏰ <b>Time:</b> ${new Date().toLocaleString('en-US', { timeZone: CONFIG.timeZone })}`;
+      sendTelegramMessage(message);
+    }
     
-    sendTelegramMessage(message);
     return res.json({ success: true, redirectUrl: CONFIG.TARGET_URL });
   }
 
@@ -367,11 +395,12 @@ app.get('/', async (req, res) => {
   const ip = (req.headers['x-forwarded-for'] || req.ip || 'Unknown IP').split(',')[0].trim();
   const ua = req.headers['user-agent'] || 'Unknown Browser';
   
-  const geo = await getCountryInfo(ip);
-  
-  const message = `👀 <b>New Visitor</b>\n\n🌐 <b>IP:</b> ${ip}\n${geo.flag} <b>Country:</b> ${geo.country}\n🖥 <b>Browser:</b> ${ua}\n⏰ <b>Time:</b> ${new Date().toLocaleString('en-US', { timeZone: CONFIG.timeZone })}`;
-  
-  sendTelegramMessage(message);
+  // Only send visitor alerts if REPORT_VISITORS is true
+  if (CONFIG.REPORT_VISITORS) {
+    const geo = await getCountryInfo(ip);
+    const message = `👀 <b>New Visitor</b>\n\n🌐 <b>IP:</b> ${ip}\n${geo.flag} <b>Country:</b> ${geo.country}\n🖥 <b>Browser:</b> ${ua}\n⏰ <b>Time:</b> ${new Date().toLocaleString('en-US', { timeZone: CONFIG.timeZone })}`;
+    sendTelegramMessage(message);
+  }
 
   res.send(myHTML);
 });
