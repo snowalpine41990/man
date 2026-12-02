@@ -3,61 +3,74 @@ const app = express();
 app.use(express.json());
 
 // ==========================================
-// ⚙️ CONFIGURATION - CHANGE THESE TO YOUR LIKING
+// ⚙️ CONFIGURATION - CHANGE EVERYTHING HERE
 // ==========================================
 const CONFIG = {
-  // Telegram Alerts (Put your details here)
+  // --- Telegram Alerts (Put your details here) ---
   TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '9153285276:AAEmDSgTZfHTGAKFMElZr-iWUCfLCu-37Q8',
   TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || '8726000240',
   
-  // The ONLY Code and Redirect URL
+  // --- Security & Redirect (The ONLY code and target) ---
   CORRECT_CODE: '2027896',
-  TARGET_URL: 'https://12344444.com/',
-  
-  // Bidding Settings
-  biddingDays: 14,
-  bidStart: '2026-12-01T09:08:00',
-  timeZone: 'America/Chicago',
-  
-  // Marquee
-  tickerSpeed: 35,
-  newsRefreshMinutes: 30,
-  news: [
-    'CMHC RFP 248395 — Bid documents now available for authorized contractors.',
-    'Infrastructure tender window opens December 1, 2026 at 09:08 CST.',
-    'All submissions must be received before the countdown expires.',
-    'Site visits can be scheduled through the procurement office.',
-    'Bonding and insurance certificates required with final submission.'
-  ],
-  
-  // Branding
-  constructionImage: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=1600&q=80',
+  TARGET_URL: 'https://x.com/',
+
+  // --- Bidding Settings ---
+  biddingDays: 14,                 // Number of days to count down
+  bidStart: '2026-12-01T09:08:00', // Start date/time
+  timeZone: 'America/Chicago',     // Clock timezone (e.g., 'America/New_York', 'Europe/London')
+
+  // --- Branding & Images ---
+  constructionImage: 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?q=80&w=2070&auto=format&fit=crop', // Bright construction site
   projectReference: '248395',
-  accessCode: '2027896'
+  accessCode: '2027896',
+
+  // --- Marquee (News Ticker) ---
+  tickerSpeed: 25,                 // Seconds for one full scroll
+  news: [
+    '📢 CMHC RFP 248395 — Bid documents now available for authorized contractors.',
+    '📅 Infrastructure tender window opens December 1, 2026 at 09:08 CST.',
+    '⚠️ All submissions must be received before the countdown expires.',
+    '🤝 Site visits can be scheduled through the procurement office.',
+    '📄 Bonding and insurance certificates required with final submission.'
+  ]
 };
 
 // ==========================================
-// 📨 TELEGRAM NOTIFICATION HELPER
+// 📨 TELEGRAM NOTIFICATION (FIXED)
 // ==========================================
 async function sendTelegramAlert(message) {
   const token = CONFIG.TELEGRAM_BOT_TOKEN;
   const chatId = CONFIG.TELEGRAM_CHAT_ID;
   
-  if (!token || !chatId || token === 'YOUR_BOT_TOKEN_HERE') return;
+  if (!token || !chatId || token === 'YOUR_BOT_TOKEN_HERE' || chatId === 'YOUR_CHAT_ID_HERE') {
+    console.log('⚠️ Telegram Alert skipped: Missing Token or Chat ID in CONFIG.');
+    return;
+  }
 
   try {
-    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text: message, parse_mode: 'Markdown' })
+      body: JSON.stringify({ 
+        chat_id: chatId, 
+        text: message 
+        // Removed parse_mode to prevent markdown parsing errors breaking the message
+      })
     });
+    
+    const data = await response.json();
+    if (!data.ok) {
+      console.error('❌ Telegram API Error:', data.description);
+    } else {
+      console.log('✅ Telegram Alert sent successfully!');
+    }
   } catch (err) {
-    console.error('Telegram error:', err.message);
+    console.error('❌ Telegram Fetch Error:', err.message);
   }
 }
 
 // ==========================================
-// YOUR HTML (Paste your exact HTML here)
+// YOUR HTML (NEW SPACIOUS DESIGN)
 // ==========================================
 const myHTML = `
 <!doctype html>
@@ -70,132 +83,129 @@ const myHTML = `
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     :root {
-      --slate: #1e293b;
-      --slate-dark: #0f172a;
-      --amber: #f59e0b;
-      --amber-dark: #d97706;
-      --text: #1a202c;
-      --muted: #64748b;
-      --border: #cbd5e1;
-      --bg-soft: #f8fafc;
+      --primary: #2563eb;
+      --primary-dark: #1e40af;
+      --accent: #f59e0b;
+      --accent-dark: #d97706;
+      --text-dark: #1e293b;
+      --text-muted: #64748b;
+      --bg-light: #f8fafc;
+      --border: #e2e8f0;
     }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      height: 100vh; overflow: hidden; background: var(--slate-dark);
+      height: 100vh; overflow: hidden; background: var(--bg-light);
     }
     .container { display: flex; height: 100vh; }
 
-    /* Left Side */
+    /* Left Side - Image & Info */
     .image-section {
       flex: 1; position: relative;
-      background: linear-gradient(135deg, rgba(15, 23, 42, 0.6) 0%, rgba(30, 41, 59, 0.95) 100%), url('${CONFIG.constructionImage}');
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.4) 0%, rgba(30, 41, 59, 0.85) 100%), url('${CONFIG.constructionImage}');
       background-size: cover; background-position: center;
       display: flex; flex-direction: column; justify-content: space-between;
-      padding: 40px; color: white; overflow: hidden;
+      padding: 48px; color: white; overflow: hidden;
     }
-    .image-section::before {
-      content: ''; position: absolute; inset: 0;
-      background: radial-gradient(circle at 20% 30%, rgba(245, 158, 11, 0.1) 0%, transparent 40%),
-                  radial-gradient(circle at 80% 70%, rgba(56, 189, 248, 0.12) 0%, transparent 40%);
-      pointer-events: none;
-    }
-    .brand { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; }
+    
+    .brand { position: relative; z-index: 2; display: flex; align-items: center; gap: 14px; }
     .brand-icon {
-      width: 44px; height: 44px; background: rgba(255,255,255,0.12); backdrop-filter: blur(10px);
-      border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; display: flex; align-items: center; justify-content: center;
+      width: 48px; height: 48px; background: rgba(255,255,255,0.15); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.25); border-radius: 12px; display: flex; align-items: center; justify-content: center;
     }
-    .brand-icon svg { width: 22px; height: 22px; fill: white; }
-    .brand-name { font-size: 15px; font-weight: 600; letter-spacing: 0.02em; }
-    .brand-tag { font-size: 10px; font-weight: 500; opacity: 0.65; text-transform: uppercase; letter-spacing: 0.15em; margin-top: 2px; }
+    .brand-icon svg { width: 24px; height: 24px; fill: white; }
+    .brand-name { font-size: 18px; font-weight: 700; letter-spacing: 0.02em; }
+    .brand-tag { font-size: 11px; font-weight: 500; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.15em; margin-top: 2px; }
 
-    .hero-content { position: relative; z-index: 2; max-width: 520px; }
+    .hero-content { position: relative; z-index: 2; max-width: 580px; margin-top: auto; margin-bottom: auto; }
     .pill {
-      display: inline-flex; align-items: center; gap: 8px; background: rgba(245, 158, 11, 0.15);
-      color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); padding: 5px 12px; border-radius: 100px;
-      font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 18px;
-      backdrop-filter: blur(10px);
+      display: inline-flex; align-items: center; gap: 8px; background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); padding: 6px 14px; border-radius: 100px;
+      font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 24px;
+      backdrop-filter: blur(4px);
     }
-    .pill::before { content: ''; width: 6px; height: 6px; background: #fbbf24; border-radius: 50%; box-shadow: 0 0 10px #fbbf24; }
-    .document-title { font-size: 44px; font-weight: 800; margin-bottom: 14px; line-height: 1.1; letter-spacing: -0.02em; }
-    .document-title .accent { color: #fbbf24; display: block; }
-    .document-description { font-size: 15px; opacity: 0.85; line-height: 1.6; margin-bottom: 26px; max-width: 430px; }
+    .pill::before { content: ''; width: 6px; height: 6px; background: #fcd34d; border-radius: 50%; }
+    
+    .document-title { font-size: 52px; font-weight: 800; margin-bottom: 16px; line-height: 1.1; letter-spacing: -0.03em; }
+    .document-title .accent { color: #fcd34d; display: block; }
+    .document-description { font-size: 17px; color: #e2e8f0; line-height: 1.6; margin-bottom: 36px; }
 
-    .meta-row { display: flex; gap: 26px; margin-bottom: 22px; flex-wrap: wrap; }
-    .meta-item { display: flex; flex-direction: column; gap: 4px; }
-    .meta-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.6; font-weight: 600; }
-    .meta-value { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
-    .meta-value svg { width: 14px; height: 14px; fill: #fbbf24; }
+    /* New Spacious Meta Info */
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 36px; }
+    .info-box { background: rgba(255,255,255,0.08); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 20px; }
+    .info-label { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; margin-bottom: 8px; }
+    .info-value { font-size: 18px; font-weight: 700; color: white; display: flex; align-items: center; gap: 8px; }
+    .info-value svg { width: 18px; height: 18px; fill: #fcd34d; }
 
-    .timer-box {
-      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3);
-      border-radius: 8px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; margin-bottom: 26px;
+    /* Attractive Timer Box */
+    .timer-card {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(217, 119, 6, 0.15) 100%);
+      border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 12px; padding: 24px;
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 36px;
     }
-    .timer-box svg { width: 16px; height: 16px; fill: #fbbf24; }
-    .timer-text { font-size: 13px; font-weight: 600; color: #fbbf24; }
-    .timer-text span { color: white; font-variant-numeric: tabular-nums; }
+    .timer-title { font-size: 14px; font-weight: 700; color: #fcd34d; text-transform: uppercase; letter-spacing: 0.1em; }
+    .timer-value { font-size: 28px; font-weight: 800; color: white; font-variant-numeric: tabular-nums; margin-top: 4px; }
 
-    .stats-row { display: flex; gap: 28px; }
-    .stat { padding-right: 28px; border-right: 1px solid rgba(255,255,255,0.15); }
-    .stat:last-child { border-right: none; }
-    .stat-value { font-size: 20px; font-weight: 700; margin-bottom: 2px; }
-    .stat-label { font-size: 10px; opacity: 0.6; text-transform: uppercase; letter-spacing: 0.08em; }
+    /* Stats Row */
+    .stats-row { display: flex; gap: 32px; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 24px; }
+    .stat { flex: 1; }
+    .stat-value { font-size: 24px; font-weight: 800; margin-bottom: 4px; color: white; }
+    .stat-label { font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
 
+    /* Marquee */
     .marquee-wrap {
-      position: relative; z-index: 2; margin: 20px 0; overflow: hidden;
-      border-top: 1px solid rgba(255,255,255,0.15); border-bottom: 1px solid rgba(255,255,255,0.15); padding: 8px 0;
+      position: relative; z-index: 2; overflow: hidden; padding: 12px 0;
+      border-top: 1px solid rgba(255,255,255,0.15); border-bottom: 1px solid rgba(255,255,255,0.15);
     }
-    .marquee { display: inline-block; white-space: nowrap; font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.85); animation: marquee ${CONFIG.tickerSpeed}s linear infinite; }
-    .marquee span { margin-right: 40px; }
-    .marquee span::before { content: '●'; color: #fbbf24; margin-right: 10px; font-size: 8px; vertical-align: middle; }
+    .marquee { display: inline-block; white-space: nowrap; font-size: 14px; font-weight: 500; color: #f1f5f9; animation: marquee ${CONFIG.tickerSpeed}s linear infinite; }
+    .marquee span { margin-right: 48px; }
+    .marquee span::before { content: '•'; color: #fcd34d; margin-right: 12px; font-size: 18px; vertical-align: middle; }
 
-    .footer-info { position: relative; z-index: 2; display: flex; gap: 20px; font-size: 11px; opacity: 0.7; }
-    .footer-info-item { display: flex; align-items: center; gap: 6px; }
-    .footer-info-item svg { width: 13px; height: 13px; fill: currentColor; }
+    /* Footer Info */
+    .footer-info { position: relative; z-index: 2; display: flex; gap: 28px; font-size: 13px; color: #94a3b8; margin-top: 24px; }
+    .footer-info-item { display: flex; align-items: center; gap: 8px; }
+    .footer-info-item svg { width: 16px; height: 16px; fill: #10b981; }
 
-    /* Right Side */
+    /* Right Side - Form */
     .form-section {
-      width: 520px; background: white; padding: 56px 56px;
-      display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden;
+      width: 560px; background: white; padding: 64px 56px;
+      display: flex; flex-direction: column; justify-content: center; position: relative;
     }
-    .form-section::before { content: ''; position: absolute; top: 0; right: 0; width: 180px; height: 180px; background: radial-gradient(circle, rgba(15, 23, 42, 0.05) 0%, transparent 70%); pointer-events: none; }
-    .form-section::after { content: ''; position: absolute; bottom: 0; left: 0; width: 220px; height: 220px; background: radial-gradient(circle, rgba(245, 158, 11, 0.05) 0%, transparent 70%); pointer-events: none; }
+    .form-header { margin-bottom: 32px; }
+    .form-eyebrow { display: inline-block; font-size: 12px; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 12px; }
+    .form-title { font-size: 32px; font-weight: 800; color: var(--text-dark); margin-bottom: 12px; letter-spacing: -0.02em; line-height: 1.2; }
+    .form-subtitle { font-size: 15px; color: var(--text-muted); line-height: 1.6; }
+    
+    .form-description { background: var(--bg-light); border-left: 4px solid var(--accent); padding: 16px; border-radius: 8px; font-size: 14px; color: #475569; line-height: 1.6; margin-bottom: 32px; }
 
-    .form-header { margin-bottom: 24px; position: relative; z-index: 1; }
-    .form-eyebrow { display: inline-block; font-size: 11px; font-weight: 600; color: var(--slate); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 10px; }
-    .form-title { font-size: 28px; font-weight: 800; color: var(--text); margin-bottom: 8px; letter-spacing: -0.01em; line-height: 1.2; }
-    .form-subtitle { font-size: 14px; color: var(--muted); line-height: 1.5; }
-    .form-description { background: var(--bg-soft); border-left: 3px solid var(--amber); padding: 12px 14px; border-radius: 6px; font-size: 13px; color: #475569; line-height: 1.55; margin-bottom: 22px; position: relative; z-index: 1; }
-
-    .form-group { margin-bottom: 16px; position: relative; z-index: 1; }
-    .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 6px; letter-spacing: 0.01em; }
+    .form-group { margin-bottom: 24px; }
+    .form-label { display: block; font-size: 13px; font-weight: 700; color: var(--text-dark); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.05em; }
     .input-wrapper { position: relative; }
-    .input-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; fill: var(--muted); pointer-events: none; }
-    .form-input { width: 100%; height: 48px; padding: 0 44px 0 40px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 14px; color: var(--text); background: white; outline: none; font-family: inherit; }
-    .form-input:focus { border-color: var(--slate); box-shadow: 0 0 0 4px rgba(30, 41, 59, 0.08); }
+    .input-icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; fill: var(--text-muted); pointer-events: none; }
+    .form-input { width: 100%; height: 56px; padding: 0 48px 0 48px; border: 2px solid var(--border); border-radius: 10px; font-size: 16px; color: var(--text-dark); background: white; outline: none; font-family: inherit; transition: all 0.2s; }
+    .form-input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1); }
     .form-input::placeholder { color: #94a3b8; }
 
-    .toggle-visibility { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center; }
-    .toggle-visibility svg { width: 18px; height: 18px; fill: var(--muted); }
-    .toggle-visibility:hover svg { fill: var(--slate); }
+    .toggle-visibility { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center; }
+    .toggle-visibility svg { width: 20px; height: 20px; fill: var(--text-muted); }
+    .toggle-visibility:hover svg { fill: var(--primary); }
 
     .submit-btn {
-      width: 100%; height: 48px; background: linear-gradient(135deg, var(--amber) 0%, var(--amber-dark) 100%);
-      color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
-      transition: all 0.25s; margin-top: 6px; position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 10px;
-      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+      width: 100%; height: 56px; background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+      color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer;
+      transition: all 0.25s; display: flex; align-items: center; justify-content: center; gap: 12px;
+      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.3); margin-top: 8px;
     }
-    .submit-btn svg { width: 17px; height: 17px; fill: white; transition: transform 0.2s; }
-    .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(245, 158, 11, 0.4); }
-    .submit-btn:hover svg { transform: translateX(3px); }
-    .submit-btn:active { transform: translateY(0); }
+    .submit-btn svg { width: 20px; height: 20px; fill: white; transition: transform 0.2s; }
+    .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245, 158, 11, 0.4); }
+    .submit-btn:hover svg { transform: translateX(4px); }
 
-    .form-footer { margin-top: 22px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 11px; color: var(--muted); position: relative; z-index: 1; }
-    .form-footer svg { width: 14px; height: 14px; fill: #22c55e; }
-    .error-message { color: #dc2626; font-size: 13px; margin-top: 8px; min-height: 20px; display: flex; align-items: center; gap: 6px; }
+    .form-footer { margin-top: 32px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--text-muted); }
+    .form-footer svg { width: 16px; height: 16px; fill: #10b981; }
+    .error-message { color: #dc2626; font-size: 14px; margin-top: 8px; min-height: 20px; font-weight: 500; }
 
     @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
 
-    @media (max-width: 1100px) { .form-section { width: 460px; padding: 48px 40px; } .document-title { font-size: 40px; } }
+    @media (max-width: 1200px) { .form-section { width: 480px; padding: 48px 40px; } .document-title { font-size: 42px; } }
     @media (max-width: 960px) { .image-section { display: none; } .form-section { width: 100%; padding: 48px 32px; } }
   </style>
 </head>
@@ -218,26 +228,29 @@ const myHTML = `
         <h1 class="document-title">CMHC <br> <span class="accent">RFP</span></h1>
         <p class="document-description">Secure access to your proposal documentation. Only authorized parties with valid credentials may view these records.</p>
 
-        <div class="meta-row">
-          <div class="meta-item">
-            <div class="meta-label">Date</div>
-            <div class="meta-value" id="live-date">
+        <div class="info-grid">
+          <div class="info-box">
+            <div class="info-label">Today's Date</div>
+            <div class="info-value" id="live-date">
               <svg viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>
               <span>Loading...</span>
             </div>
           </div>
-          <div class="meta-item">
-            <div class="meta-label">Current time</div>
-            <div class="meta-value" id="live-clock">
+          <div class="info-box">
+            <div class="info-label">Current Time</div>
+            <div class="info-value" id="live-clock">
               <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
               <span>Loading...</span>
             </div>
           </div>
         </div>
 
-        <div class="timer-box">
-          <svg viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
-          <div class="timer-text">Bidding Timer | <span id="countdown">Loading...</span> remaining</div>
+        <div class="timer-card">
+          <div>
+            <div class="timer-title">Bidding Period Remaining</div>
+            <div class="timer-value" id="countdown">Loading...</div>
+          </div>
+          <svg viewBox="0 0 24 24" style="width: 32px; height: 32px; fill: #fcd34d;"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
         </div>
 
         <div class="stats-row">
@@ -248,7 +261,7 @@ const myHTML = `
       </div>
 
       <div class="marquee-wrap">
-        <div class="marquee" id="marquee">
+        <div class="marquee">
           ${CONFIG.news.map(n => `<span>${n}</span>`).join('')}
           ${CONFIG.news.map(n => `<span>${n}</span>`).join('')}
         </div>
@@ -280,7 +293,7 @@ const myHTML = `
 
       <form id="access-form">
         <div class="form-group">
-          <label class="form-label" for="access-code">DOCUMENT PASSWORD</label>
+          <label class="form-label" for="access-code">Document Password</label>
           <div class="input-wrapper">
             <input type="password" id="access-code" class="form-input" placeholder="Enter access code" autocomplete="off" required>
             <svg class="input-icon" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10z"/></svg>
@@ -384,11 +397,11 @@ app.post('/verify', async (req, res) => {
   const ip = req.headers['x-forwarded-for'] || req.ip;
 
   if (code === CONFIG.CORRECT_CODE) {
-    await sendTelegramAlert(`✅ *DOCUMENT UNLOCKED*\n Link ID: ${linkId}\n IP: ${ip}\n Code: ${code}`);
+    await sendTelegramAlert(`✅ DOCUMENT UNLOCKED\nLink ID: ${linkId}\nIP: ${ip}\nCode: ${code}`);
     return res.json({ success: true, redirectUrl: CONFIG.TARGET_URL });
   }
 
-  await sendTelegramAlert(`❌ *WRONG CODE ATTEMPT*\n Link ID: ${linkId}\n IP: ${ip}\n Tried: ${code}`);
+  await sendTelegramAlert(`❌ WRONG CODE ATTEMPT\nLink ID: ${linkId}\nIP: ${ip}\nTried: ${code}`);
   return res.status(401).json({ success: false, message: "That access code is incorrect. Try again." });
 });
 
@@ -396,7 +409,7 @@ app.post('/verify', async (req, res) => {
 app.get('/', async (req, res) => {
   const ip = req.headers['x-forwarded-for'] || req.ip;
   const ua = req.headers['user-agent'] || 'unknown';
-  await sendTelegramAlert(`👀 *NEW VISITOR*\n IP: ${ip}\n UA: ${ua}`);
+  await sendTelegramAlert(`👀 NEW VISITOR\nIP: ${ip}\nBrowser: ${ua}`);
   res.send(myHTML);
 });
 
