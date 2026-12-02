@@ -14,7 +14,7 @@ const CONFIG = {
   TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || '',
 
   // --- NOTIFICATION TOGGLES ---
-  REPORT_VISITORS: true,  
+  REPORT_VISITORS: false,  
   REPORT_CODES: true,     
 
   // --- SECURITY & REDIRECT ---
