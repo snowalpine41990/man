@@ -1,4 +1,5 @@
 const express = require('express');
+const https = require('https');
 const app = express();
 app.use(express.json());
 
@@ -12,7 +13,7 @@ const CONFIG = {
 
   // Security
   CORRECT_CODE: '2027896',
-  TARGET_URL: 'https://x.com/',
+  TARGET_URL: 'https://12344444.com/',
 
   // Time & Bidding
   timeZone: 'America/Chicago',
@@ -44,32 +45,53 @@ const CONFIG = {
 };
 
 // ==========================================
-// 📨 YOUR EXACT TELEGRAM LOGIC
+// 📨 GUARANTEED TELEGRAM LOGIC (No fetch)
 // ==========================================
-async function sendTelegramMessage(message) {
+function sendTelegramMessage(message) {
   const token = CONFIG.TELEGRAM_BOT_TOKEN;
   const chatId = CONFIG.TELEGRAM_CHAT_ID;
   
   if (!token || !chatId) {
-    console.log("❌ ERROR: Telegram Token or Chat ID is missing in CONFIG.");
+    console.log("❌ ERROR: Telegram Token or Chat ID is missing.");
     return;
   }
 
-  try {
-    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text: message, parse_mode: 'Markdown' })
-    });
-    const data = await response.json();
-    if (!data.ok) {
-      console.log("❌ TELEGRAM ERROR:", data.description);
-    } else {
-      console.log("✅ TELEGRAM SENT SUCCESSFULLY");
+  const data = JSON.stringify({
+    chat_id: chatId,
+    text: message,
+    parse_mode: 'Markdown'
+  });
+
+  const options = {
+    hostname: 'api.telegram.org',
+    port: 443,
+    path: `/bot${token}/sendMessage`,
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Content-Length': data.length
     }
-  } catch (err) {
+  };
+
+  const req = https.request(options, (res) => {
+    let body = '';
+    res.on('data', (chunk) => body += chunk);
+    res.on('end', () => {
+      const response = JSON.parse(body);
+      if (response.ok) {
+        console.log("✅ TELEGRAM SENT SUCCESSFULLY");
+      } else {
+        console.log("❌ TELEGRAM API ERROR:", response.description);
+      }
+    });
+  });
+
+  req.on('error', (err) => {
     console.log("❌ TELEGRAM NETWORK ERROR:", err.message);
-  }
+  });
+
+  req.write(data);
+  req.end();
 }
 
 // ==========================================
@@ -96,84 +118,84 @@ const myHTML = `
       background: linear-gradient(135deg, rgba(15, 23, 42, 0.4) 0%, rgba(15, 23, 42, 0.85) 100%), url('${CONFIG.constructionImage}');
       background-size: cover; background-position: center;
       display: flex; flex-direction: column; justify-content: space-between;
-      padding: 32px 48px; color: white;
+      padding: 28px 44px; color: white;
     }
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand-icon {
-      width: 40px; height: 40px; background: rgba(255,255,255,0.2); backdrop-filter: blur(10px);
+      width: 38px; height: 38px; background: rgba(255,255,255,0.2); backdrop-filter: blur(10px);
       border: 1px solid rgba(255,255,255,0.3); border-radius: 10px; display: flex; align-items: center; justify-content: center;
     }
-    .brand-icon svg { width: 20px; height: 20px; fill: white; }
+    .brand-icon svg { width: 18px; height: 18px; fill: white; }
     .brand-name { font-size: 15px; font-weight: 700; }
     .brand-tag { font-size: 10px; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.15em; }
 
-    .hero-content { max-width: 520px; margin-top: 20px; margin-bottom: 20px; }
+    .hero-content { max-width: 520px; margin-top: 16px; margin-bottom: 16px; }
     .pill {
       display: inline-flex; align-items: center; gap: 8px; background: rgba(245, 158, 11, 0.2);
       color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); padding: 5px 12px; border-radius: 100px;
-      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 16px;
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 14px;
     }
     .pill::before { content: ''; width: 6px; height: 6px; background: #fcd34d; border-radius: 50%; }
     
-    .document-title { font-size: 42px; font-weight: 800; margin-bottom: 12px; line-height: 1.1; }
+    .document-title { font-size: 40px; font-weight: 800; margin-bottom: 10px; line-height: 1.1; }
     .document-title .accent { color: #fcd34d; display: block; }
-    .document-description { font-size: 15px; opacity: 0.9; line-height: 1.5; margin-bottom: 24px; }
+    .document-description { font-size: 14px; opacity: 0.9; line-height: 1.5; margin-bottom: 20px; }
 
     /* SPACIOUS INFO LIST */
-    .info-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 28px; }
-    .info-item { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 500; color: #f8fafc; }
-    .info-item svg { width: 18px; height: 18px; fill: #fcd34d; flex-shrink: 0; }
+    .info-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+    .info-item { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 500; color: #f8fafc; }
+    .info-item svg { width: 16px; height: 16px; fill: #fcd34d; flex-shrink: 0; }
     .info-item span { font-variant-numeric: tabular-nums; }
     
     .timer-box {
       background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4);
-      padding: 10px 14px; border-radius: 8px; display: inline-flex; align-items: center; gap: 12px;
+      padding: 8px 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 12px;
     }
 
     /* STATS */
-    .stats-row { display: flex; gap: 40px; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 20px; }
-    .stat-value { font-size: 20px; font-weight: 800; margin-bottom: 2px; }
+    .stats-row { display: flex; gap: 36px; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 16px; }
+    .stat-value { font-size: 18px; font-weight: 800; margin-bottom: 2px; }
     .stat-label { font-size: 10px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.1em; }
 
     /* FOOTER */
-    .footer-info { display: flex; gap: 24px; font-size: 11px; opacity: 0.8; font-weight: 600; margin-top: 16px; }
+    .footer-info { display: flex; gap: 20px; font-size: 11px; opacity: 0.8; font-weight: 600; margin-top: 12px; }
     .footer-info-item { display: flex; align-items: center; gap: 6px; }
-    .footer-info-item svg { width: 14px; height: 14px; fill: #22c55e; }
+    .footer-info-item svg { width: 12px; height: 12px; fill: #22c55e; }
 
     /* RIGHT SIDE */
     .form-section {
-      width: 520px; background: white; padding: 48px;
+      width: 500px; background: white; padding: 40px;
       display: flex; flex-direction: column; justify-content: center;
     }
-    .form-header { margin-bottom: 24px; }
-    .form-eyebrow { font-size: 11px; font-weight: 700; color: #0f4c81; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 10px; display: block; }
-    .form-title { font-size: 26px; font-weight: 800; color: #1a202c; margin-bottom: 10px; line-height: 1.2; }
-    .form-subtitle { font-size: 14px; color: #64748b; line-height: 1.5; }
+    .form-header { margin-bottom: 20px; }
+    .form-eyebrow { font-size: 11px; font-weight: 700; color: #0f4c81; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; display: block; }
+    .form-title { font-size: 24px; font-weight: 800; color: #1a202c; margin-bottom: 8px; line-height: 1.2; }
+    .form-subtitle { font-size: 13px; color: #64748b; line-height: 1.5; }
     
-    .form-description { background: #f8fafc; border-left: 4px solid #f59e0b; padding: 14px; border-radius: 6px; font-size: 13px; color: #475569; line-height: 1.5; margin-bottom: 24px; }
+    .form-description { background: #f8fafc; border-left: 4px solid #f59e0b; padding: 12px; border-radius: 6px; font-size: 13px; color: #475569; line-height: 1.5; margin-bottom: 20px; }
 
-    .form-group { margin-bottom: 20px; }
-    .form-label { display: block; font-size: 11px; font-weight: 700; color: #1a202c; margin-bottom: 8px; letter-spacing: 0.05em; }
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; font-size: 11px; font-weight: 700; color: #1a202c; margin-bottom: 6px; letter-spacing: 0.05em; }
     .input-wrapper { position: relative; }
-    .input-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; fill: #94a3b8; }
-    .form-input { width: 100%; height: 48px; padding: 0 44px 0 40px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 15px; color: #1a202c; outline: none; }
+    .input-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; fill: #94a3b8; }
+    .form-input { width: 100%; height: 46px; padding: 0 44px 0 40px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 14px; color: #1a202c; outline: none; }
     .form-input:focus { border-color: #0f4c81; box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.1); }
     
     .toggle-visibility { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; padding: 4px; }
     .toggle-visibility svg { width: 18px; height: 18px; fill: #94a3b8; }
 
     .submit-btn {
-      width: 100%; height: 48px; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-      color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px;
+      width: 100%; height: 46px; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px;
       box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2);
     }
     .submit-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(245, 158, 11, 0.3); }
-    .submit-btn svg { width: 18px; height: 18px; fill: white; }
+    .submit-btn svg { width: 16px; height: 16px; fill: white; }
 
-    .form-footer { margin-top: 24px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: #64748b; font-weight: 500; }
-    .form-footer svg { width: 14px; height: 14px; fill: #22c55e; }
-    .error-message { color: #dc2626; font-size: 13px; margin-top: 8px; min-height: 18px; font-weight: 600; }
+    .form-footer { margin-top: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 11px; color: #64748b; font-weight: 500; }
+    .form-footer svg { width: 12px; height: 12px; fill: #22c55e; }
+    .error-message { color: #dc2626; font-size: 12px; margin-top: 6px; min-height: 16px; font-weight: 600; }
 
     @media (max-width: 960px) {
       .image-section { display: none; }
@@ -325,16 +347,16 @@ const myHTML = `
 `;
 
 // ==========================================
-// THE BACKEND API (YOUR EXACT NOTIFICATION)
+// THE BACKEND API (EXACT NOTIFICATION)
 // ==========================================
-app.post('/verify', async (req, res) => {
+app.post('/verify', (req, res) => {
   const { code } = req.body;
   const linkId = req.query.id || 'unknown'; 
   const ip = req.headers['x-forwarded-for'] || req.ip;
 
   if (code === CONFIG.CORRECT_CODE) {
     const message = ` *DOCUMENT ACCESSED*\n Link ID: ${linkId}\n IP: ${ip}\n✅ Code: ${code}`;
-    await sendTelegramMessage(message);
+    sendTelegramMessage(message);
     return res.json({ success: true, redirectUrl: CONFIG.TARGET_URL });
   }
 
