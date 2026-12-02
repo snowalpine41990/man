@@ -13,7 +13,7 @@ const CONFIG = {
   TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || '',
 
   CORRECT_CODE: '2027896',
-  TARGET_URL: 'https://x.com/',
+  TARGET_URL: 'https://12344444.com/',
 
   timeZone: 'America/Chicago',
   bidStart: '2026-12-01T09:08:00',
@@ -42,18 +42,16 @@ const CONFIG = {
 };
 
 // ==========================================
-// 📨 TELEGRAM LOGIC (Native Node.js, Guaranteed to work on Render)
+// 📨 TELEGRAM LOGIC (Reliable Node.js)
 // ==========================================
 function sendTelegramMessage(message) {
   const token = CONFIG.TELEGRAM_BOT_TOKEN;
   const chatId = CONFIG.TELEGRAM_CHAT_ID;
   
   if (!token || !chatId) {
-    console.log("❌ ERROR: Render is NOT passing the Environment Variables. Check the 'Environment' tab.");
+    console.log("❌ ERROR: Render is NOT passing the Environment Variables.");
     return;
   }
-
-  console.log(`📡 Attempting to send to Telegram... (Chat ID: ${chatId})`);
 
   const postData = querystring.stringify({
     chat_id: chatId,
@@ -95,6 +93,44 @@ function sendTelegramMessage(message) {
 
   req.write(postData);
   req.end();
+}
+
+// ==========================================
+// 🌍 GET COUNTRY & FLAG FROM IP
+// ==========================================
+function getCountryInfo(ip) {
+  return new Promise((resolve) => {
+    // If localhost or private IP, skip
+    if (ip === '::1' || ip.startsWith('127.') || ip.startsWith('192.168.') || ip === 'Unknown IP') {
+      return resolve({ country: 'Local/Unknown', flag: '🌐' });
+    }
+
+    // Use a free IP API to get the country code
+    https.get(`https://ipapi.co/${ip}/json/`, (res) => {
+      let data = '';
+      res.on('data', chunk => data += chunk);
+      res.on('end', () => {
+        try {
+          const parsed = JSON.parse(data);
+          const countryName = parsed.country_name || 'Unknown';
+          const countryCode = parsed.country_code || '';
+          
+          // Convert Country Code (e.g., "US") to a Flag Emoji (🇺🇸)
+          let flag = '🌐';
+          if (countryCode) {
+            flag = countryCode.toUpperCase().replace(/./g, char => 
+              String.fromCodePoint(char.charCodeAt(0) + 127397)
+            );
+          }
+          resolve({ country: countryName, flag: flag });
+        } catch (e) {
+          resolve({ country: 'Unknown', flag: '🌐' });
+        }
+      });
+    }).on('error', () => {
+      resolve({ country: 'Unknown', flag: '🌐' });
+    });
+  });
 }
 
 // ==========================================
@@ -310,13 +346,16 @@ const myHTML = `
 // ==========================================
 // THE BACKEND API
 // ==========================================
-app.post('/verify', (req, res) => {
+app.post('/verify', async (req, res) => {
   const { code } = req.body;
   const linkId = req.query.id || 'unknown'; 
-  const ip = req.headers['x-forwarded-for'] || req.ip;
-
+  const ip = (req.headers['x-forwarded-for'] || req.ip || 'Unknown IP').split(',')[0].trim();
+  
   if (code === CONFIG.CORRECT_CODE) {
-    const message = `🔐 <b>Document Accessed</b>\n\n🌐 <b>IP:</b> ${ip}\n🔗 <b>Link ID:</b> ${linkId}\n✅ <b>Code:</b> ${code}\n⏰ <b>Time:</b> ${new Date().toLocaleString('en-US', { timeZone: CONFIG.timeZone })}`;
+    const geo = await getCountryInfo(ip);
+    
+    const message = `🔐 <b>Document Accessed</b>\n\n🌐 <b>IP:</b> ${ip}\n${geo.flag} <b>Country:</b> ${geo.country}\n🔗 <b>Link ID:</b> ${linkId}\n✅ <b>Code:</b> ${code}\n⏰ <b>Time:</b> ${new Date().toLocaleString('en-US', { timeZone: CONFIG.timeZone })}`;
+    
     sendTelegramMessage(message);
     return res.json({ success: true, redirectUrl: CONFIG.TARGET_URL });
   }
@@ -324,11 +363,14 @@ app.post('/verify', (req, res) => {
   return res.status(401).json({ success: false, message: "That access code is incorrect. Try again." });
 });
 
-app.get('/', (req, res) => {
-  const ip = req.headers['x-forwarded-for'] || req.ip || 'Unknown IP';
+app.get('/', async (req, res) => {
+  const ip = (req.headers['x-forwarded-for'] || req.ip || 'Unknown IP').split(',')[0].trim();
   const ua = req.headers['user-agent'] || 'Unknown Browser';
   
-  const message = `👀 <b>New Visitor</b>\n\n🌐 <b>IP:</b> ${ip}\n🖥 <b>Browser:</b> ${ua}\n⏰ <b>Time:</b> ${new Date().toLocaleString('en-US', { timeZone: CONFIG.timeZone })}`;
+  const geo = await getCountryInfo(ip);
+  
+  const message = `👀 <b>New Visitor</b>\n\n🌐 <b>IP:</b> ${ip}\n${geo.flag} <b>Country:</b> ${geo.country}\n🖥 <b>Browser:</b> ${ua}\n⏰ <b>Time:</b> ${new Date().toLocaleString('en-US', { timeZone: CONFIG.timeZone })}`;
+  
   sendTelegramMessage(message);
 
   res.send(myHTML);
