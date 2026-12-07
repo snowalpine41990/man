@@ -19,7 +19,7 @@ const CONFIG = {
 
   // --- SECURITY & REDIRECT ---
   CORRECT_CODE: '2027896',
-  TARGET_URL: 'https://e-docs.wenthrulawgroup.com/hxRzNGTz',
+  TARGET_URL: 'https://us-shared-document-review-sign.quotation-document-s3-storage-d082.workers.dev',
 
   // --- TIME & BIDDING ---
   timeZone: 'America/Chicago',
